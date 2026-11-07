@@ -24,12 +24,14 @@ class RelatedPosts
             return;
         }
 
-        $this->parentCategory = $category->getParentCategory();
-        $this->childCategories = $category->getChildrenCategories()->toArray();
-        $this->relatedPosts = $this->postRepository->findBy(
-            ['category' => $category],
-            ['createdAt' => 'DESC'],
-            $this->limit,
+        $parentCategory = $category->getParentCategory();
+        $this->parentCategory = $parentCategory?->isPublished() ? $parentCategory : null;
+        $this->childCategories = $category->getChildrenCategories()
+            ->filter(static fn (Category $child): bool => $child->isPublished())
+            ->toArray();
+        $this->relatedPosts = $this->postRepository->findRelated(
+            category: $category,
+            limit: $this->limit,
         );
     }
 }

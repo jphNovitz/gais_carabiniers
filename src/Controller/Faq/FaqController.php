@@ -9,7 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class FaqController extends AbstractController
 {
-    #[Route('/faq', name: 'app_faq')]
+    #[Route('/faq', name: 'app_faq', options: ['sitemap' => true])]
     public function index(FaqRepository $faqRepository): Response
     {
         $faqs = $faqRepository->findBy(['isPublished' => true], ['position' => 'ASC', 'id' => 'ASC']);

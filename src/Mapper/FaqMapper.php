@@ -31,7 +31,9 @@ class FaqMapper
         $faq->setAnswer($dto->answer);
         $faq->setPosition($dto->position);
         $faq->setIsPublished($dto->isPublished);
-        $faq->setUpdatedAt($dto->updatedAt);
+        if ($dto->updatedAt !== null) {
+            $faq->setUpdatedAt($dto->updatedAt);
+        }
         if ($category) {
             $faq->setCategory($category);
         }
@@ -46,4 +48,4 @@ class FaqMapper
             slug: $category->getSlug()
         );
     }
-} 
+}

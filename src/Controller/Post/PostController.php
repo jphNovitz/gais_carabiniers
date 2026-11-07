@@ -2,7 +2,7 @@
 
 namespace App\Controller\Post;
 
-use App\Entity\Post;
+use App\Repository\PostRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\Cache;
@@ -13,8 +13,14 @@ class PostController extends AbstractController
 {
     #[Route('/{categorySlug}/{slug}', name: 'app_post_show')]
     #[Cache(maxage: 0, public: false, mustRevalidate: true)]
-    public function show(string $categorySlug, Post $post): Response
+    public function show(string $categorySlug, string $slug, PostRepository $postRepository): Response
     {
+        $post = $postRepository->findOnePublishedBySlug($slug);
+
+        if ($post === null) {
+            throw $this->createNotFoundException();
+        }
+
         $category = $post->getCategory();
 
         if ($category === null) {

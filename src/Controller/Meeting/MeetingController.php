@@ -19,7 +19,7 @@ final class MeetingController extends AbstractController
         private readonly CategorizedStandingBuilderInterface $categorizedStandingBuilder,
     ) {}
 
-    #[Route('/resultats-tir-aux-plaquettes', name: 'app_meeting_index', methods: ['GET'])]
+    #[Route('/resultats-tir-aux-plaquettes', name: 'app_meeting_index', options: ['sitemap' => true], methods: ['GET'])]
     public function index(MeetingOrganizer $organizer): Response
     {
         $groupedMeetings = $organizer->getMeetingsGroupedByYear();

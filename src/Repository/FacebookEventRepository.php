@@ -59,4 +59,18 @@ class FacebookEventRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * @return FacebookEvent[]
+     */
+    public function findForSitemap(): array
+    {
+        return $this->createQueryBuilder('f')
+            ->andWhere('f.slug IS NOT NULL')
+            ->andWhere('f.slug != :empty')
+            ->setParameter('empty', '')
+            ->orderBy('f.date', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
 }

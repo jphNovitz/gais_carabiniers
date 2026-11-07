@@ -45,6 +45,7 @@ final class FaqCrudController extends AbstractCrudController
             ->setRequired(false);
         yield IntegerField::new('position', 'Position');
         yield BooleanField::new('isPublished', 'Publiée');
+        yield DateTimeField::new('createdAt', 'Création')->onlyOnIndex();
         yield DateTimeField::new('updatedAt', 'Mise à jour')->onlyOnIndex();
     }
 }

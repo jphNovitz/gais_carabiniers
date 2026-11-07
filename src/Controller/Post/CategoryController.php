@@ -2,7 +2,6 @@
 
 namespace App\Controller\Post;
 
-use App\Entity\Category;
 use App\Repository\CategoryRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,15 +14,14 @@ class CategoryController extends AbstractController
     #[Cache(maxage: 0, public: false, mustRevalidate: true)]
     public function show(string $slug, CategoryRepository $categoryRepository): Response
     {
-        $category = $categoryRepository->findOneBy(['slug' => $slug]);
+        $category = $categoryRepository->findOnePublishedBySlug($slug);
 
-        if (!$category instanceof Category) {
+        if ($category === null) {
             throw $this->createNotFoundException('Category not found.');
         }
 
         return $this->render('category/show.html.twig', [
             'category' => $category,
-            'posts' => $category->getPosts(),
         ]);
     }
 }

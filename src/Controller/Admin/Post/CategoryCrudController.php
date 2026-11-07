@@ -6,6 +6,7 @@ use App\Entity\Category;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
@@ -42,6 +43,7 @@ class CategoryCrudController extends AbstractCrudController
                 ->setFormTypeOption('attr', ['maxlength' => 65]),
             TextField::new('slugTitle')->setColumns('20')
                 ->setLabel(new TranslatableMessage('form.slug_title')),
+            BooleanField::new('isPublished', new TranslatableMessage('form.published')),
             TextField::new('summary')->setColumns('20'),
             TextField::new('seoSummary', new TranslatableMessage('form.seo_description'))
                 ->setColumns(12)

@@ -6,6 +6,7 @@ use App\Entity\Category;
 use App\Entity\Post;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -35,14 +36,21 @@ class PostRepository extends ServiceEntityRepository
                     ->getOneOrNullResult();
         }
 
-        public function findAll(): array
+        public function findPublishedForSitemap(): array
         {
-            return $this->createQueryBuilder('p')
-                ->leftJoin('p.category', 'c')
-                ->select('p', 'c')
+            return $this->createPublicQueryBuilder()
                 ->orderBy('p.createdAt', 'DESC')
                 ->getQuery()
                 ->getResult();
+        }
+
+        public function findOnePublishedBySlug(string $slug): ?Post
+        {
+            return $this->createPublicQueryBuilder()
+                ->andWhere('p.slug = :slug')
+                ->setParameter('slug', $slug)
+                ->getQuery()
+                ->getOneOrNullResult();
         }
 
         /**
@@ -52,6 +60,7 @@ class PostRepository extends ServiceEntityRepository
         {
             $qb = $this->createQueryBuilder('p')
                 ->andWhere('p.category = :category')
+                ->andWhere('p.published = true')
                 ->setParameter('category', $category)
                 ->orderBy('p.createdAt', 'DESC')
                 ->setMaxResults($limit);
@@ -63,6 +72,18 @@ class PostRepository extends ServiceEntityRepository
             }
 
             return $qb->getQuery()->getResult();
+        }
+
+        private function createPublicQueryBuilder(): QueryBuilder
+        {
+            return $this->createQueryBuilder('p')
+                ->innerJoin('p.category', 'c')
+                ->addSelect('c')
+                ->leftJoin('c.parentCategory', 'pc')
+                ->addSelect('pc')
+                ->andWhere('p.published = true')
+                ->andWhere('c.isPublished = true')
+                ->andWhere('(pc.id IS NULL OR pc.isPublished = true)');
         }
 
     //    /**

@@ -15,7 +15,7 @@ class FaqDto
         public ?string $answer = '',
         public int $position = 0,
         public bool $isPublished = false,
-        public ?\DateTimeImmutable $updatedAt = null,
+        public ?\DateTime $updatedAt = null,
         public ?FaqCategoryDto $category = null,
     ) {}
-} 
+}

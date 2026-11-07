@@ -16,8 +16,13 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class DefaultController extends AbstractController
 {
-    #[Route('/', name: 'app_home')]
-    #[Cache(maxage: 0, public: false, mustRevalidate: true)]
+    #[Route('/', name: 'app_home', options: ['sitemap' => true])]
+    #[Cache(
+        maxage: 0,
+        smaxage: 300,
+        public: true,
+        mustRevalidate: true
+    )]
     public function index(ClubRepository $clubRepository,
                           FacebookEventRepository $facebookEventRepository,
                           PostRepository $postRepository,

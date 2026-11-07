@@ -15,7 +15,7 @@ class ClubController extends AbstractController
     private const CLUB_LATITUDE = 50.47707987702586;
     private const CLUB_LONGITUDE = 3.6501962312217797;
 
-    #[Route('/contact', name: 'app_contact')]
+    #[Route('/contact', name: 'app_contact', options: ['sitemap' => true])]
     public function contact(): Response
     {
         $clubLocation = new Point(self::CLUB_LATITUDE, self::CLUB_LONGITUDE);
@@ -43,7 +43,7 @@ class ClubController extends AbstractController
         ]);
     }
 
-    #[Route('/politique-de-confidentialite', name: 'app_privacy_policy')]
+    #[Route('/politique-de-confidentialite', name: 'app_privacy_policy', options: ['sitemap' => true])]
     public function privacyPolicy(): Response
     {
         return $this->render('club/privacy_policy.html.twig', [

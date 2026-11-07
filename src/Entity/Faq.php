@@ -5,12 +5,14 @@ namespace App\Entity;
 use App\Repository\FaqRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Symfony\Component\Validator\Constraints as Assert;
-use Gedmo\Mapping\Annotation as Gedmo;
 
 #[ORM\Entity(repositoryClass: FaqRepository::class)]
 class Faq
 {
+    use TimestampableEntity;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -29,10 +31,6 @@ class Faq
 
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $isPublished = false;
-
-    #[ORM\Column(nullable: true)]
-    #[Gedmo\Timestampable(on: 'update')]
-    private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\ManyToOne(targetEntity: FaqCategory::class, inversedBy: 'faqs')]
     #[ORM\JoinColumn(nullable: true)]
@@ -87,17 +85,6 @@ class Faq
         return $this;
     }
 
-    public function getUpdatedAt(): ?\DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
-    public function setUpdatedAt(?\DateTimeImmutable $updatedAt): static
-    {
-        $this->updatedAt = $updatedAt;
-        return $this;
-    }
-
     public function getCategory(): ?FaqCategory
     {
         return $this->category;
@@ -108,4 +95,4 @@ class Faq
         $this->category = $category;
         return $this;
     }
-} 
+}

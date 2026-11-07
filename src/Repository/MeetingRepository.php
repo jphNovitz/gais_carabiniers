@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Dto\MeetingStandingDto;
 use App\Dto\ParticipantStandingDto;
 use App\Entity\Meeting;
+use App\Enum\MeetingStatus;
 use App\Enum\MeetingType;
 use App\Mapper\MeetingMapper;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -93,6 +94,22 @@ class MeetingRepository extends ServiceEntityRepository
 
         // Juste la transformation en DTO, pas de logique métier
         return $this->mapper->toDtosFromArray($results);
+    }
+
+    /**
+     * @return Meeting[]
+     */
+    public function findForSitemap(): array
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.slug IS NOT NULL')
+            ->andWhere('m.slug != :empty')
+            ->andWhere('m.status = :status')
+            ->setParameter('empty', '')
+            ->setParameter('status', MeetingStatus::CLOSED)
+            ->orderBy('m.date', 'DESC')
+            ->getQuery()
+            ->getResult();
     }
 
     public

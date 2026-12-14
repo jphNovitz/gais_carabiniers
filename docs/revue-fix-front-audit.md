@@ -691,3 +691,87 @@ Voir 9.5. Seulement si on veut que Google indexe le PDF. Dans `SitemapSubscriber
 - Schéma Doctrine pas synchronisé avec la base (7.2) : nécessite une migration réfléchie.
 - Emojis Facebook chargés depuis `static.xx.fbcdn.net` (7.4) : nécessite de retraiter le contenu des événements.
 - Passage de `@dataProvider` aux attributs PHPUnit : seulement lors d'une montée en PHPUnit 10+.
+
+---
+
+## 11. Vérification du site en production (https://gc-bernissart.be)
+
+Contrôle du 2026-12-14, à 04:20 environ (heure belge), en lecture seule avec `curl`. La version en ligne est bien la dernière (nouvelle carte calendrier, `telephone`/`email` dans le JSON-LD de contact, `/classement` en 301).
+
+### 11.1 Ce qui est OK
+- Pages principales en 200 : `/`, `/faq`, `/contact`, `/competitions-tir-sportif/agenda`, `/resultats-tir-aux-plaquettes`, `/classement/standard`, `/login`, `/politique-de-confidentialite`, PDF `calendrier-gc-bernissart_2027.pdf`.
+- `/admin` redirige vers `/login` (302). Une page inexistante renvoie 404.
+- Redirections 301 : `/classement` → `/classement/standard`, `/agenda` → `/competitions-tir-sportif/agenda`, `/resultats-tir-aux-plaquettes/{slug}` → `…/{slug}/standard`.
+- `<head>` correct en https : `canonical` et `og:url` en `https://gc-bernissart.be/…` et sans paramètres (`?utm_source=…` ignoré), descriptions sans double échappement, `og:image` en URL absolue https, `/login` en `noindex`.
+- Formulaire de connexion : jeton CSRF présent (129 caractères).
+- JSON-LD valide sur `/contact` (`SportsActivityLocation`, avec `telephone` et `email`) et sur les événements (`Event`, descriptions décodées).
+- `robots.txt` correct, il pointe vers le sitemap.
+- Les 71 URLs du sitemap répondent toutes en 200, sans doublon.
+
+### 11.2 ✅ Le sitemap en ligne était figé au 7 novembre — corrigé
+> **Revérifié le 2026-12-14 à 04:26 :** les 6 fichiers sont servis par Symfony (`text/xml; charset=UTF-8`, plus de `last-modified` du 7 novembre). 79 URLs (7 `default` dont le PDF 2027, 1 `post`, 5 `category`, 40 `meeting`, 26 `facebook_event`), toutes en 200, sans doublon, toutes en `https://gc-bernissart.be`. Les 8 nouvelles URLs : le PDF, l'événement `tir-du-mois-de-decembre-2026` et les résultats de 3 rencontres de novembre et décembre 2026. Tous les événements liés depuis l'agenda sont maintenant dans le sitemap.
+
+`/sitemap.xml` (l'index) est bien généré par Symfony, mais **les 5 parties sont des fichiers statiques présents sur le serveur** : `public/sitemap.default.xml`, `sitemap.post.xml`, `sitemap.category.xml`, `sitemap.meeting.xml`, `sitemap.facebook_event.xml`. Ils datent tous du `Sat, 07 Nov 2026 16:11:42 GMT` (`content-type: application/xml`), sans doute d'un ancien `presta:sitemaps:dump`. Apache les sert directement, à la place des routes Symfony.
+
+Conséquences :
+- les contenus ajoutés après le 7 novembre manquent : par exemple `/competitions-tir-sportif/agenda/tir-du-mois-de-decembre-2026`, lié depuis l'agenda mais absent du sitemap ;
+- le PDF du calendrier (10.9) n'apparaît pas ;
+- le sitemap ne se mettra **jamais** à jour.
+
+Ces fichiers ne sont pas dans le dépôt : ils n'existent que sur le serveur.
+
+**Correction (2 min) :** supprimer sur le serveur `public/sitemap.*.xml` (garder **aucun** fichier `sitemap*.xml` dans `public/`), puis vider le cache (`php bin/console cache:clear --env=prod`). Vérifier ensuite :
+```bash
+curl -sI https://gc-bernissart.be/sitemap.default.xml | grep -i content-type   # doit être text/xml; charset=UTF-8 (Symfony), sans last-modified du 7 nov.
+curl -s https://gc-bernissart.be/sitemap.default.xml | grep calendrier         # le PDF doit apparaître
+```
+Ne plus lancer `presta:sitemaps:dump` en production, ou alors à chaque déploiement et après chaque ajout de contenu.
+
+### 11.3 ✅ Le site répondait aussi en http et en www, sans redirection — corrigé
+> **Corrigé et revérifié le 2026-12-14.** Certificat Let's Encrypt régénéré : il couvre `gc-bernissart.be`, `www.gc-bernissart.be`, `gcbernissart.be` et `www.gcbernissart.be`. Redirection ajoutée en tête de `public/.htaccess` sur le serveur :
+> ```apache
+> RewriteEngine On
+> RewriteCond %{HTTPS} off [OR]
+> RewriteCond %{HTTP_HOST} !^gc-bernissart\.be$ [NC]
+> RewriteRule ^ https://gc-bernissart.be%{REQUEST_URI} [L,R=301]
+> ```
+> Les 7 variantes (`http`, `www`, `gcbernissart.be`, en http et https) renvoient une **301** vers `https://gc-bernissart.be/…`, avec le chemin et les paramètres conservés. `https://gc-bernissart.be` répond en 200. Les chaînes de redirection restent courtes (`http://www…/classement` → `https://gc-bernissart.be/classement` → `/classement/standard`).
+> ⚠️ Une première version sans `[L,R=301]` produisait une **302 avec une destination vide** (page Apache « The document has moved here ») : ces options sont indispensables.
+> ✅ **`public/.htaccess` est maintenant versionné** (identique à la version du serveur, avec un commentaire en tête). Attention : la règle redirige **tout** nom d'hôte autre que `gc-bernissart.be`. Si un jour le projet est servi par Apache en local ou sur un environnement de préproduction, il faudra restreindre la condition aux domaines de production.
+> Reste à faire : soumettre `https://gc-bernissart.be/sitemap.xml` dans Google Search Console (propriété `https://gc-bernissart.be` ou propriété de domaine).
+
+| URL | Résultat | `canonical` annoncé |
+|---|---|---|
+| `https://gc-bernissart.be/faq` | 200 | `https://gc-bernissart.be/faq` ✅ |
+| `http://gc-bernissart.be/faq` | **200** (pas de redirection) | `http://gc-bernissart.be/faq` ❌ |
+| `http://www.gc-bernissart.be/faq` | **200** (pas de redirection) | `http://www.gc-bernissart.be/faq` ❌ |
+| `https://www.gc-bernissart.be/` | **échec de connexion** (pas de certificat pour `www`) | — |
+| `https://gcbernissart.be/faq` (second domaine, sans tiret) | **200** | `https://gcbernissart.be/faq` ❌ |
+| `http://gcbernissart.be/faq` | **200** | `http://gcbernissart.be/faq` ❌ |
+
+Certificat SSL actuel : `gc-bernissart.be` et `gcbernissart.be` uniquement. `www.gc-bernissart.be` pointe vers le même serveur (même IP), mais reçoit le certificat par défaut d'Infomaniak (`preview.infomaniak.website`), d'où l'échec de connexion. Le site existe donc en **au moins 5 copies indexables** : `https://gc-bernissart.be` (la bonne), `http://gc-bernissart.be`, `http://www.gc-bernissart.be`, `https://gcbernissart.be` et `http://gcbernissart.be`.
+
+Le `canonical` est construit à partir de la requête. Chaque variante se déclare donc elle-même canonique : Google peut voir trois copies du site. Le sitemap servi en `http://www` contient lui aussi des URLs `http://www…`. Ce problème existait déjà avant la branche (l'ancien `canonical` utilisait `app.request.uri`), mais il faut le corriger.
+
+**Correction recommandée, au niveau du serveur (Infomaniak, Apache) :**
+1. Dans le panneau Infomaniak, activer **« Forcer HTTPS »** pour le site, et ajouter `www.gc-bernissart.be` au certificat SSL (ou supprimer l'entrée DNS `www` si elle ne sert pas).
+   Rediriger aussi `gcbernissart.be` (et `www.gcbernissart.be`) en 301 vers `https://gc-bernissart.be`, plutôt que de le servir comme un second site.
+2. Rediriger en 301 vers `https://gc-bernissart.be`. Si le panneau ne le permet pas, dans le `.htaccess` de `public/` (à placer **avant** la réécriture vers `index.php`) :
+```apache
+RewriteEngine On
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} !^gc-bernissart\.be$ [NC]
+RewriteRule ^ https://gc-bernissart.be%{REQUEST_URI} [L,R=301]
+```
+3. Vérifier :
+```bash
+curl -sI http://gc-bernissart.be/faq | grep -iE '^(HTTP|location)'       # 301 -> https://gc-bernissart.be/faq
+curl -sI http://www.gc-bernissart.be/faq | grep -iE '^(HTTP|location)'   # 301 -> https://gc-bernissart.be/faq
+```
+4. Dans Google Search Console, utiliser la propriété `https://gc-bernissart.be` (ou une propriété de domaine) et soumettre `https://gc-bernissart.be/sitemap.xml`.
+
+En complément (optionnel), on peut forcer l'hôte et le schéma des URLs absolues côté Symfony (`framework.router.default_uri: 'https://gc-bernissart.be'`) et générer le `canonical` à partir de cette valeur plutôt que de la requête. La redirection serveur reste la vraie correction.
+
+### 11.4 Rappels déjà connus, confirmés en ligne
+- JSON-LD des événements sans `location` (9.3, en attente de la réponse sur le lieu des événements).
+- Emojis chargés depuis `static.xx.fbcdn.net` dans certaines descriptions d'événements (7.4), par exemple 4 sur `tir-public-de-novembre-2025`.

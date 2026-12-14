@@ -1,5 +1,5 @@
 <section>
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-y-20 md:gap-8 p-4rounded-2xl p-4 md:p-0">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-y-20 md:gap-8 rounded-2xl p-4 md:p-0">
 
         <!-- colonne gauche pleine hauteur -->
         <div class="bento-card md:col-span-2 md:row-span-2 rounded-2xl p-4 md:p-12 shadow-lg flex flex-col justify-between">
@@ -13,7 +13,7 @@
 
                 {% for paragraph in edito.firstParagraph %}
                     <p class="leading-loose text-base-content dark:text-base-content/70">
-                        {{ paragraph |raw }}
+                        {{ paragraph }}
                     </p>
                 {% endfor %}
 

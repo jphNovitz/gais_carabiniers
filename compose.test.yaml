@@ -1,0 +1,22 @@
+name: gai-carabiniers-test
+
+services:
+  database:
+    image: mariadb:10.11.20
+    environment:
+      MARIADB_DATABASE: app_test
+      MARIADB_USER: app_test
+      MARIADB_PASSWORD: app_test
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    ports:
+      - "127.0.0.1:13307:3306"
+    volumes:
+      - test_database_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  test_database_data:

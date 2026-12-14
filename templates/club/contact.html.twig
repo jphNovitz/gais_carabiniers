@@ -94,7 +94,7 @@
                         {% if club.phoneNumber %}
                             <div>
                                 <dt class="font-semibold text-base-content">Téléphone</dt>
-                                <dd><a href="tel:{{ club.phoneNumber|replace({' ': ''}) }}" class="link link-primary">{{ club.phoneNumber }}</a></dd>
+                                <dd><a href="tel:{{ club.phoneNumber|tel_href }}" class="link link-primary">{{ club.phoneNumber }}</a></dd>
                             </div>
                         {% endif %}
                     </dl>

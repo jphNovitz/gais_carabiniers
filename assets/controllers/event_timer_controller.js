@@ -3,15 +3,14 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['output'];
     static values = {
-        toto: String,
         startTime: String,
     };
 
     connect() {
         const startTime = new Date(this.startTimeValue);
-        this.updateTimer(startTime);
-
-        this.timerInterval = setInterval(() => this.updateTimer(startTime), 1000);
+        if (this.updateTimer(startTime)) {
+            this.timerInterval = setInterval(() => this.updateTimer(startTime), 1000);
+        }
     }
 
     disconnect() {
@@ -19,10 +18,14 @@ export default class extends Controller {
     }
 
     updateTimer(startTime) {
-        const now = new Date();
-        let diff = Math.floor((now - startTime) / 1000);
-        diff = Math.abs(diff);
+        const remaining = startTime.getTime() - Date.now();
+        if (!Number.isFinite(remaining) || remaining <= 0) {
+            this.outputTarget.textContent = Number.isFinite(remaining) ? 'L’événement a commencé.' : '';
+            clearInterval(this.timerInterval);
+            return false;
+        }
 
+        let diff = Math.ceil(remaining / 1000);
         const days = Math.floor(diff / 86400);
         diff -= days * 86400;
         const hours = Math.floor(diff / 3600);
@@ -31,5 +34,6 @@ export default class extends Controller {
         const seconds = diff % 60;
 
         this.outputTarget.textContent = `Dans ${days} jour(s) ${hours}h ${minutes}m ${seconds}s`;
+        return true;
     }
 }

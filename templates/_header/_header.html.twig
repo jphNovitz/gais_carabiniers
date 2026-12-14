@@ -5,10 +5,7 @@
 {% set clubName = globalInfos and globalInfos.name ? globalInfos.name : 'Club' %}
 
 <header class="relative z-50">
-    <nav class="bg-base-header text-base-header-content border-gray-200 px-4 lg:px-6 py-2.5"
-            {{ stimulus_controller('mobile_dropdown')  }}
-            {{ stimulus_action('mobile_dropdown', 'close', 'turbo:before-cache@document') }}
-         {{ stimulus_action('mobile_dropdown', 'close', 'keydown.esc@document') }} >
+    <nav class="bg-base-header text-base-header-content border-gray-200 px-4 lg:px-6 py-2.5">
 
         <div class="flex flex-wrap justify-between items-center mx-auto max-w-screen-xl relative">
             <a href="{{ path('app_home') }}" class="flex items-center">
@@ -18,14 +15,16 @@
                 {% endif %}
                 <span class="self-center text-xl lg:text-2xl font-teko font-teko leading-none tracking-wide">{{ clubName }}</span>
             </a>
-            <label class="btn btn-circle swap swap-rotate bg-transparent border-0 shadow-none hover:bg-transparent focus:bg-transparent active:bg-transparent lg:hidden text-primary-content"
-                   aria-controls="mobile-menu">
-                <!-- this hidden checkbox controls the state -->
-                <input type="checkbox" autocomplete="off" aria-label="Menu"  {{ stimulus_target('mobile_dropdown', 'checkbox') }} {{ stimulus_action('mobile_dropdown', 'toggle', 'change') }} />
+            <details id="mobile-main-menu" class="group/mobile lg:hidden"
+                     data-controller="navigation-dropdown"
+                     data-action="click@document->navigation-dropdown#closeOnOutsideClick keydown.esc->navigation-dropdown#closeFromKeyboard turbo:before-cache@document->navigation-dropdown#close">
+            <summary class="btn btn-circle list-none [&::-webkit-details-marker]:hidden bg-transparent border-0 shadow-none hover:bg-transparent active:bg-transparent text-primary-content"
+                     aria-controls="mobile-menu-2" aria-label="Menu">
 
                 <!-- hamburger icon -->
                 <svg
-                        class="swap-off fill-current"
+                        class="fill-current group-open/mobile:hidden"
+                        aria-hidden="true"
                         xmlns="http://www.w3.org/2000/svg"
                         width="32"
                         height="32"
@@ -35,7 +34,8 @@
 
                 <!-- close icon -->
                 <svg
-                        class="swap-on fill-current"
+                        class="hidden fill-current group-open/mobile:block"
+                        aria-hidden="true"
                         xmlns="http://www.w3.org/2000/svg"
                         width="32"
                         height="32"
@@ -43,11 +43,10 @@
                     <polygon
                             points="400 145.49 366.51 112 256 222.51 145.49 112 112 145.49 222.51 256 112 366.51 145.49 400 256 289.49 366.51 400 400 366.51 289.49 256 400 145.49" />
                 </svg>
-            </label>
+            </summary>
 
-            <div id="mobile-menu"
-                 class="min-h-screen bg-primary -translate-y-full transition-transform duration-300 -z-10 lg:hidden absolute left-1/2 top-full w-screen -translate-x-1/2 overflow-hidden px-4 pb-4"
-                    {{ stimulus_target('mobile_dropdown', 'menu') }} >
+            <div id="mobile-menu-2"
+                 class="min-h-screen bg-primary absolute left-1/2 top-full w-screen -translate-x-1/2 px-4 pb-4">
 
                 <ul class="flex flex-col space-y-6 text-base mt-4 font-medium">
                     <li>
@@ -67,8 +66,7 @@
                     </li>
 
                     <li>
-                        <details id="competitions-menu-mobile" class="group relative" data-controller="navigation-dropdown"
-                                 data-action="click@document->navigation-dropdown#closeOnOutsideClick keydown.esc@document->navigation-dropdown#close turbo:before-cache@document->navigation-dropdown#close">
+                        <details id="competitions-menu-mobile" class="group relative" data-navigation-dropdown-target="submenu">
                             <summary id="dropdown-standings-mobile"
                                      class="flex list-none items-center gap-1 cursor-pointer">
                                 {% trans %}nav.competitions{% endtrans %}
@@ -145,6 +143,7 @@
                 </ul>
 
             </div>
+            </details>
 
             <div id="desktop-menu" class="hidden lg:flex px-4 pb-4 lg:static lg:order-1 lg:w-auto lg:bg-transparent lg:p-0">
                 <ul class="flex flex-col mt-4 font-medium lg:flex-row lg:space-x-8 lg:mt-0">
@@ -165,7 +164,7 @@
                     </li>
 
                     <li>
-                        <details id="competitions-menu-desktop" class="group relative" data-controller="navigation-dropdown"
+                        <details id="competitions-menu" class="group relative" data-controller="navigation-dropdown"
                                  data-action="click@document->navigation-dropdown#closeOnOutsideClick keydown.esc@document->navigation-dropdown#close turbo:before-cache@document->navigation-dropdown#close">
                             <summary id="dropdown-standings-desktop"
                                      class="flex list-none items-center gap-1 cursor-pointer">

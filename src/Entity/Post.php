@@ -211,8 +211,10 @@ class Post
         // On prend les N premiers
         $paragraphs = array_slice($matches[1], 0, $count);
 
-        // Nettoie chaque paragraphe (enlève les balises internes si besoin)
-        return array_map('strip_tags', $paragraphs);
+        return array_map(
+            static fn (string $paragraph): string => html_entity_decode(strip_tags($paragraph), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            $paragraphs,
+        );
     }
     public function getExcerpt(int $length = 150): string
     {

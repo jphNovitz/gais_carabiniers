@@ -6,11 +6,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class RoundControllerTest extends WebTestCase
 {
-    public function testIndex(): void
+    public function testRoundPreparationRequiresLogin(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/round');
+        $client->request('GET', '/admin/meetings/1/round');
 
-        self::assertResponseIsSuccessful();
+        self::assertResponseRedirects('/login');
     }
 }

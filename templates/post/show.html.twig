@@ -54,7 +54,7 @@
 {% endblock %}
 
 {% block page_content %}
-    {{ post.content|typo|raw }}
+    {{ (post.content ?? '')|sanitize_html('editorial')|typo_html }}
 {% endblock %}
 
 {% block page_aside_content %}

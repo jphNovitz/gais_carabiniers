@@ -32,15 +32,14 @@
 
 {% block page_content %}
         {% if faqs|length > 0 %}
-            <div id="accordion-collapse" data-accordion="collapse" class="pt-16 space-y-4">
+            <div class="pt-16 space-y-4">
                 {% for faq in faqs %}
-                    <div class="collapse collapse-arrow bg-base-100 border-b border-base-300">
-                        <input type="radio" name="my-accordion-2" checked="checked"/>
-                        <h2 class="collapse-title font-semibold">{{ faq.question |typo}}</h2>
+                    <details name="faq" class="collapse collapse-arrow bg-base-100 border-b border-base-300"{% if loop.first %} open{% endif %}>
+                        <summary class="collapse-title"><h2 class="my-0">{{ faq.question|typo }}</h2></summary>
                         <div class="collapse-content leading-xl">
-                            {{ faq.answer|raw }}
-                            </div>
-                    </div>
+                            {{ faq.answer|sanitize_html('editorial') }}
+                        </div>
+                    </details>
                 {% endfor %}
 
             </div>

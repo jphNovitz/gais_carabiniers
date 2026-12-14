@@ -9,6 +9,7 @@
         {% endif %}
 
         <form action="{{ path('app_login') }}" method="post" class="flex flex-col  my-8 space-y-8">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
             <label for="email" class="text-base-content dark:text-base-content/80">{% trans %}form.email{% endtrans %}:</label>
             <input type="text" id="email" name="_username" class="p-2 bg-base-200/40 dark:bg-base-200/30 text-base-content dark:text-base-content/80" value="{{ email }}">

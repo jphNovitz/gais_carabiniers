@@ -15,20 +15,22 @@
                     <ul class="text-base-content/70 dark:text-base-content/70 space-y-2">
                         {% if globalInfos %}
                             <li class="relative pl-6">
-                                {{ ux_icon('flowbite:map-pin-alt-solid', {'class': 'w-4 h-4 absolute left-0 top-1'}) }}
+                                {{ ux_icon('flowbite:map-pin-alt-solid', {'class': 'w-4 h-4 absolute left-0 top-1', 'aria-hidden': 'true'}) }}
                                 {{ globalInfos.street }}, {{ globalInfos.StreetNumber }} <br />
                                 {{ globalInfos.postCode }} &nbsp; &nbsp;{{ globalInfos.City }}
                             </li>
                             <li class="relative pl-6">
-                                {{ ux_icon('flowbite:envelope-solid', {'class': 'w-4 h-4 absolute left-0 top-1'}) }}
+                                {{ ux_icon('flowbite:envelope-solid', {'class': 'w-4 h-4 absolute left-0 top-1', 'aria-hidden': 'true'}) }}
                                 <a href="mailto:{{ globalInfos.email }}"> {{ globalInfos.email }} </a>
                             </li>
+                            {% if globalInfos.phoneNumber %}
+                                <li class="relative pl-6">
+                                    {{ ux_icon('flowbite:phone-solid', {'class': 'w-4 h-4 absolute left-0 top-1', 'aria-hidden': 'true'}) }}
+                                    <a href="tel:{{ globalInfos.phoneNumber|tel_href }}">{{ globalInfos.phoneNumber }}</a>
+                                </li>
+                            {% endif %}
                             <li class="relative pl-6">
-                                {{ ux_icon('flowbite:phone-solid', {'class': 'w-4 h-4 absolute left-0 top-1'}) }}
-                                <a href="phone:{{ globalInfos.phoneNumber }}"> {{ globalInfos.phoneNumber }} </a>
-                            </li>
-                            <li class="relative pl-6">
-                                {{ ux_icon('flowbite:credit-card-solid', {'class': 'w-4 h-4 absolute left-0 top-1'}) }}
+                                {{ ux_icon('flowbite:credit-card-solid', {'class': 'w-4 h-4 absolute left-0 top-1', 'aria-hidden': 'true'}) }}
                                 URSTB-f N° {{ globalInfos.federationNumber }}
                             </li>
                         {% endif %}
@@ -67,7 +69,7 @@
                         href="https://jphiweb.be" class="hover:underline">Jphiweb™, création de sites web <span class="hidden md:inline-flex">vitrines.</span></a>
             </span>
             <div class="flex mt-4 space-x-6 sm:justify-center sm:mt-0">
-                <a href="https://www.facebook.com/jphiweb"
+                <a href="https://www.facebook.com/jphiweb" aria-label="Jphiweb sur Facebook"
                    class="text-base-content/60 hover:text-base-content dark:text-base-content/70 dark:hover:text-white">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path fill-rule="evenodd"
@@ -75,7 +77,7 @@
                               clip-rule="evenodd"/>
                     </svg>
                 </a>
-                <a href="https://www.instagram.com/jphiweb"
+                <a href="https://www.instagram.com/jphiweb" aria-label="Jphiweb sur Instagram"
                    class="text-base-content/60 hover:text-base-content dark:text-base-content/70 dark:hover:text-white">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path fill-rule="evenodd"
@@ -83,9 +85,9 @@
                               clip-rule="evenodd"/>
                     </svg>
                 </a>
-                <a href="https://linkedin.com/in/jphNovitz"
+                <a href="https://linkedin.com/in/jphNovitz" aria-label="Jphiweb sur LinkedIn"
                    class="text-base-content/60 hover:text-base-content dark:text-base-content/70 dark:hover:text-white">
-                    {{ ux_icon('flowbite:linkedin-solid', {'class': 'w-5 h-5',  'fill': 'currentColor'}) }}
+                    {{ ux_icon('flowbite:linkedin-solid', {'class': 'w-5 h-5', 'fill': 'currentColor', 'aria-hidden': 'true'}) }}
                 </a>
 
             </div>

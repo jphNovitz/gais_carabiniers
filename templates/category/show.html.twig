@@ -59,7 +59,7 @@
 {% endblock %}
 
 {% block page_content %}
-    {{ category.content|raw }}
+    {{ (category.content ?? '')|sanitize_html('editorial') }}
 {% endblock %}
 
 {% block page_aside_content %}

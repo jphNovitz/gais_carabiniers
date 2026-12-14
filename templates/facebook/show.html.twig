@@ -1,39 +1,27 @@
 {% extends '_layout/page_detail.html.twig' %}
 
-{% set eventDescription = facebookEvent.description ? facebookEvent.description|striptags|slice(0, 160) : 'Informations sur cet événement des Gais Carabiniers de Bernissart.' %}
+{% set eventDescription = facebookEvent.description|plain_text %}
 
-{% block title %}{{ facebookEvent.title }} | Agenda | Gais Carabiniers de Bernissart{% endblock %}
-{% block seo_content %}agenda, événement, compétition, tir sportif, Gais Carabiniers, Bernissart{% endblock %}
-{% block seo_description %}{{ eventDescription }}{% endblock %}
-{% block og_title %}{{ facebookEvent.title }} | Gais Carabiniers de Bernissart{% endblock %}
-{% block og_description %}{{ eventDescription }}{% endblock %}
+{% block title %}{{ facebookEvent.title|plain_text }} | Agenda | Gais Carabiniers de Bernissart{% endblock %}
+{% block seo_description -%}
+    {{ eventDescription ? eventDescription|slice(0, 160) : facebookEvent.title|plain_text ~ ' : date et informations dans l’agenda des Gais Carabiniers de Bernissart.' }}
+{%- endblock %}
 {% block og_image %}{{ absolute_url(asset('images/gc-bernissart_agenda_cover_image.webp')) }}{% endblock %}
-{% block og_url %}{{ app.request.uri }}{% endblock %}
-{% block twitter_title %}{{ facebookEvent.title }} | Agenda des Gais Carabiniers{% endblock %}
-{% block twitter_description %}{{ eventDescription }}{% endblock %}
-{% block twitter_image %}{{ absolute_url(asset('images/gc-bernissart_agenda_cover_image.webp')) }}{% endblock %}
 {% block json_ld %}
     <script type="application/ld+json">
         {{ {
             '@context': 'https://schema.org',
             '@type': 'Event',
-            'name': facebookEvent.title,
-            'description': facebookEvent.description|striptags,
+            'name': facebookEvent.title|plain_text,
+            'description': eventDescription,
             'startDate': facebookEvent.date|date('c'),
-            'endDate': facebookEvent.date|date('c'),
-            'eventStatus': 'https://schema.org/EventScheduled',
             'image': absolute_url(asset('images/gc-bernissart_agenda_cover_image.webp')),
             'organizer': {
                 '@type': 'Organization',
                 'name': 'Les Gais Carabiniers de Bernissart',
                 'url': url('app_home')
             },
-            'offers': {
-                '@type': 'Offer',
-                'url': app.request.uri,
-                'availability': 'https://schema.org/InStock'
-            },
-            'url': app.request.uri
+            'url': canonicalUrl
         }|json_encode(constant('JSON_HEX_TAG'))|raw }}
     </script>
 {% endblock %}

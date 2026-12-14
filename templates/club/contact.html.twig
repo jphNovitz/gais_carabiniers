@@ -23,14 +23,18 @@
     },
     'hasMap': mapDirectionsUrl
 } %}
+{% if club and club.phoneNumber %}
+    {% set jsonLd = jsonLd|merge({'telephone': club.phoneNumber|tel_href}) %}
+{% endif %}
+{% if club and club.email %}
+    {% set jsonLd = jsonLd|merge({'email': club.email}) %}
+{% endif %}
 
 {% block title %}Contact et accès | {{ clubName }}{% endblock %}
-{% block seo_content %}contact club de tir, adresse Gais Carabiniers, itinéraire Bernissart, tir sportif Hainaut{% endblock %}
 {% block seo_description %}Contactez les Gais Carabiniers de Bernissart et préparez votre venue au club de tir : adresse, itinéraire, e-mail et téléphone.{% endblock %}
 {% block og_title %}Contact et accès | {{ clubName }}{% endblock %}
 {% block og_description %}Trouvez l'adresse, l'itinéraire et les coordonnées des Gais Carabiniers de Bernissart.{% endblock %}
 {% block og_image %}{{ absolute_url(asset('images/gais-carabiniers-bernissart-1500.webp')) }}{% endblock %}
-{% block og_url %}{{ url('app_contact') }}{% endblock %}
 {% block twitter_title %}Contact et accès | {{ clubName }}{% endblock %}
 {% block twitter_description %}Adresse, itinéraire et coordonnées des Gais Carabiniers de Bernissart.{% endblock %}
 {% block twitter_image %}{{ absolute_url(asset('images/gais-carabiniers-bernissart-1500.webp')) }}{% endblock %}

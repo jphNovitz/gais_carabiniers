@@ -505,3 +505,189 @@ final class DatabaseAdminLoginTest extends WebTestCase
 ### 8.5 À ne pas faire dans le cadre de cette branche
 - **Ne pas retirer `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH`** de l'environnement de production : `config/services.yaml` (l.8-9) les lit. Si elles manquent, le conteneur ne démarre pas, même si l'admin réel est en base.
 - **Ne pas supprimer `RegistrationController`** (`/admin/register`, réservé à `ROLE_ADMIN`) sans savoir s'il sert à créer les comptes admin en base. À savoir : il redirige vers la route `app_default`, qui **n'existe pas** (l.58 et l.93). Une inscription ou une validation d'email aboutirait à une erreur 500. Ce bug existait déjà avant la branche, et il est à corriger à part (remplacer par `admin` ou `app_home`).
+
+---
+
+## 9. Suivi SEO : branche `fix/front-audit-followup`
+
+Revue du 2026-12-14, sur les modifications non commitées par-dessus `a89bf52`.
+
+### 9.1 Ce qui a été vérifié
+- `php bin/phpunit` : **OK (21 tests, 88 assertions)** sur MariaDB (`app_test`). La base de test reste vide après les tests (`SeoMetadataTest` supprime ses données).
+- `lint:twig`, `lint:yaml`, `lint:container` OK, `git diff --check` OK.
+- Rendu du `<head>` vérifié sur `/`, `/faq`, `/login`, `/contact`, `/resultats-tir-aux-plaquettes`, `/competitions-tir-sportif/agenda?page=2` :
+  - le `canonical` et `og:url` ignorent les paramètres (`?utm_…`, `?page=…`) ;
+  - les balises `og:*` et `twitter:*` reprennent le titre et la description de la page ;
+  - `/login` est en `noindex`, `/classement` renvoie une 301 vers `/classement/standard`, rien n'apparaît avant le `<!DOCTYPE>`.
+- **Le point 7.1 est corrigé** : filtre `plain_text`, plus d'échappement en double dans les meta descriptions ni dans le JSON-LD des événements, et JSON-LD des catégories généré par `json_encode`.
+- **Sitemap** : l'ancien `public/sitemap.xml` statique (49 URLs) est remplacé par le sitemap dynamique (PrestaSitemapBundle + `SitemapSubscriber`). Vérifié en lisant le code (la base locale était inaccessible) : toutes les pages restent couvertes, avec des URLs plus justes (`/resultats-tir-aux-plaquettes/{slug}/standard|appuye` au lieu des URLs qui redirigent, `/classement/standard|appuye` au lieu de `/classement`). Seule URL perdue : `calendrier-gc-bernissart_2026.pdf` (voir 9.5).
+  - **Vérifié ensuite avec la base locale** (MySQL 8, données plus anciennes que la production) : les 6 sections (`default`, `post`, `category`, `meeting`, `facebook_event`) répondent en 200, 33 URLs. Chaque URL de l'ancien sitemap absente du nouveau s'explique par les données locales (catégorie `disciplines-tir-sportif-bernissart` et 8 événements 2026 absents de la base locale, rencontres non clôturées) ou par un remplacement voulu (`/classement`, URLs de rencontre sans catégorie, PDF). Aucune URL perdue à cause du code.
+  - ⚠️ Seules les rencontres au statut **`closed`** apparaissent dans le sitemap. Après le déploiement, vérifier que `/sitemap.meeting.xml` contient bien les rencontres attendues (l'ancien sitemap en listait 12).
+
+**Verdict : prêt à commiter.** Les points ci-dessous sont des vérifications de déploiement et des améliorations.
+
+### 9.2 À faire au déploiement
+- [ ] **Supprimer `public/sitemap.xml` sur le serveur.** Si le déploiement ne supprime pas les fichiers retirés du dépôt (FTP, `rsync` sans `--delete`), l'ancien fichier statique masque le sitemap dynamique.
+- [ ] **Vérifier que le `canonical` et `og:url` commencent par `https://`.** Ils sont construits à partir de la requête (`url(route, params)`), et `framework.trusted_proxies` n'est pas configuré. Derrière un proxy ou un CDN, ils sortiraient en `http://`. Dans ce cas, configurer `SYMFONY_TRUSTED_PROXIES`.
+- [ ] Ouvrir `https://gc-bernissart.be/sitemap.xml` et `https://gc-bernissart.be/robots.txt`, puis soumettre de nouveau le sitemap dans Google Search Console.
+- [ ] Vérifier que `/sitemap.meeting.xml` liste toutes les rencontres clôturées (statut `closed`).
+- [ ] **Vérifier que `UX_MAP_DSN` est défini en production** (voir 9.4).
+- [ ] Commiter les fichiers non suivis : `public/robots.txt`, `tests/Controller/SeoMetadataTest.php`.
+
+### 9.3 Événements : ajouter `location` au JSON-LD
+**Constat.** Le JSON-LD `Event` de `templates/facebook/show.html.twig` n'a pas de `location`. Google exige `name`, `startDate` **et `location`** pour afficher un événement en résultat enrichi. Sans ce champ, Search Console signale « Champ obligatoire manquant : location », et l'événement n'est pas éligible. Ce manque existait déjà avant la branche.
+
+**Ce qu'il faut :** un `Place` avec un nom et une adresse postale (`PostalAddress`). Les coordonnées `geo` sont recommandées, pas obligatoires.
+
+**Tout existe déjà dans le projet :**
+- l'adresse est dans l'entité `Club` (`street`, `streetNumber`, `postCode`, `city`), disponible dans les templates via `globalInfos` ;
+- les coordonnées sont dans `ClubController::CLUB_LATITUDE` / `CLUB_LONGITUDE` ;
+- `templates/club/contact.html.twig` (l.3-24) construit déjà ce bloc, avec des valeurs de secours (`Rue Lotard 16`, `7320`, `Bernissart`, `BE`).
+
+**⚠️ Question à trancher avant :** tous les événements de l'agenda ont-ils lieu au club ? Si certains se déroulent ailleurs, mettre l'adresse du club partout donnerait une **fausse information** à Google, ce qui est pire que de ne rien mettre. Il faudrait alors un champ « lieu » optionnel sur `FacebookEvent`, avec l'adresse du club par défaut.
+
+**Correction proposée** (si tous les événements ont lieu au club), dans le JSON-LD de `templates/facebook/show.html.twig` :
+```twig
+{% set club = globalInfos ?? null %}
+...
+'location': {
+    '@type': 'Place',
+    'name': club and club.name ? club.name : 'Les Gais Carabiniers de Bernissart',
+    'address': {
+        '@type': 'PostalAddress',
+        'streetAddress': club and club.street ? [club.street, club.streetNumber]|filter(v => v)|join(' ') : 'Rue Lotard 16',
+        'postalCode': club and club.postCode ? club.postCode : '7320',
+        'addressLocality': club and club.city ? club.city : 'Bernissart',
+        'addressCountry': 'BE'
+    }
+},
+```
+Mieux : extraire ce bloc d'adresse dans un partial ou une fonction Twig commune à `contact` et aux événements, pour ne pas dupliquer les valeurs de secours.
+
+**Test à ajouter** dans `SeoMetadataTest::testEventMetadataUsesVerifiedDetailsAndDecodedText` :
+```php
+self::assertSame('Place', $eventData['location']['@type']);
+self::assertSame('BE', $eventData['location']['address']['addressCountry']);
+self::assertNotEmpty($eventData['location']['address']['streetAddress']);
+```
+
+### 9.4 Page contact : tout est en place
+Rendu vérifié (avec `UX_MAP_DSN=leaflet://default`) : HTTP 200, `canonical` correct, carte Leaflet présente, JSON-LD `SportsActivityLocation` complet (nom, URL, adresse postale, `geo`, `hasMap`).
+
+Un seul point : **`UX_MAP_DSN` n'est défini que dans `.env.local`.**
+- En test, `/contact` renvoie une erreur 500 (`Renderer::fromString(): Argument #1 ($dsn) must be of type string, null given`). C'est pour ça qu'aucun test ne couvre cette page.
+- En production, la page dépend de la présence de cette variable.
+
+**Correction :** ajouter dans `.env` (la valeur n'est pas secrète) :
+```dotenv
+UX_MAP_DSN=leaflet://default
+```
+puis ajouter `/contact` aux pages testées (`PublicPagesTest` ou `SeoMetadataTest`).
+
+Optionnel : ajouter `telephone` et `email` au JSON-LD de contact (données déjà disponibles dans `globalInfos`), utile pour le référencement local.
+
+### 9.5 Améliorations reportées
+- **Meta description de `/resultats-tir-aux-plaquettes` coupée en pleine phrase.** Elle reprend `page_summary` tronqué à 160 caractères : « …Consultez aussi notre agenda des tirs ». Demande plus de travail, **reporté**. Solution simple pour plus tard : définir dans `templates/meeting/index.html.twig` un `page_seo_description` avec une phrase plus courte (moins de 160 caractères), par exemple : « Résultats des tirs aux plaquettes des Gais Carabiniers de Bernissart : classements par rencontre et par catégorie. »
+- **PDF du calendrier absent du sitemap.** L'ancien sitemap contenait `calendrier-gc-bernissart_2026.pdf`. Si on veut l'indexer, ajouter le PDF de l'année en cours (`calendrier-gc-bernissart_2027.pdf`) dans `SitemapSubscriber`. Pas indispensable.
+- **Fichiers `*:Zone.Identifier` versionnés** (métadonnées Windows de téléchargement) : 70 fichiers dans le dépôt, dont 33 dans `public/`. À supprimer avec `git rm` et à ajouter à `.gitignore` (`*:Zone.Identifier`).
+
+---
+
+## 10. Corrections rapides (moins de 15 minutes chacune)
+
+Toutes les remarques des sections précédentes qui se règlent vite, avec la marche à suivre exacte. À faire dans une branche dédiée (par exemple `chore/quick-wins`), sauf indication contraire. Lancer `php bin/phpunit` après chaque correction.
+
+### 10.1 `UX_MAP_DSN` dans `.env` + test de `/contact` — ✅ fait
+> `UX_MAP_DSN=leaflet://default` ajouté à `.env` ; `/contact` testé par `SeoMetadataTest::testContactPageUsesTheConfiguredClubDetails` (h1, canonical sans paramètre, JSON-LD avec email et téléphone).
+
+Voir 9.4. Dans `.env` :
+```dotenv
+UX_MAP_DSN=leaflet://default
+```
+Dans `tests/Controller/PublicPagesTest.php`, ajouter au `publicPages()` :
+```php
+'contact' => ['/contact', 'Contact'],
+```
+(adapter le texte attendu au `h1` réel de la page).
+
+### 10.2 Meta description courte pour `/resultats-tir-aux-plaquettes` — ✅ fait
+> `page_seo_description` ajouté dans `templates/meeting/index.html.twig` ; test remplacé par `SeoMetadataTest::testResultsUseACompleteDescriptionAcrossMetadata`.
+
+Voir 9.5. Dans `templates/meeting/index.html.twig`, juste après le bloc `page_summary` (l.23) :
+```twig
+{% block page_seo_description %}Résultats des tirs aux plaquettes des Gais Carabiniers de Bernissart : classements par rencontre et par catégorie.{% endblock %}
+```
+Moins de 160 caractères, phrase complète. `SeoMetadataTest::testResultsDescriptionDoesNotExposeEscapedApostrophes` vérifie `l'année` : adapter cette assertion à la nouvelle phrase (par exemple `assertStringContainsString('plaquettes', $description)`), en gardant la vérification que `og:description` et `twitter:description` sont identiques.
+
+### 10.3 `location` dans le JSON-LD des événements (≈ 15 min) — ⏳ en attente
+> En attente de la réponse à la question de 9.3 (tous les événements ont-ils lieu au club ?).
+
+Voir 9.3. **Seulement si tous les événements ont lieu au club.** Code et test fournis en 9.3.
+
+### 10.4 `telephone` et `email` dans le JSON-LD de contact — ✅ fait
+> Ajoutés dans `templates/club/contact.html.twig` (`telephone` via `tel_href`), couverts par le test de contact.
+
+Dans `templates/club/contact.html.twig`, après la construction de `jsonLd` (l.24) :
+```twig
+{% if club and club.phoneNumber %}
+    {% set jsonLd = jsonLd|merge({'telephone': '+' ~ (club.phoneNumber|tel_href|trim('+'))}) %}
+{% endif %}
+{% if club and club.email %}
+    {% set jsonLd = jsonLd|merge({'email': club.email}) %}
+{% endif %}
+```
+Vérifier que le numéro en base est au format international (`+32…`). Sinon, adapter (ou utiliser `club.phoneNumber` tel quel).
+
+### 10.5 Supprimer les fichiers `*:Zone.Identifier` (≈ 2 min)
+Voir 9.5.
+```bash
+git ls-files -z | grep -z 'Zone.Identifier$' | xargs -0 git rm --cached --quiet
+find . -name '*:Zone.Identifier' -not -path './vendor/*' -not -path './node_modules/*' -delete
+echo '*:Zone.Identifier' >> .gitignore
+```
+
+### 10.6 `.gitattributes` pour imposer les fins de ligne LF (≈ 1 min)
+Voir 5.1. Créer `.gitattributes` à la racine :
+```gitattributes
+* text=auto eol=lf
+```
+puis `git add --renormalize .` et vérifier avec `git status` que seuls des fichiers en CRLF apparaissent.
+
+### 10.7 Route `app_default` inexistante dans `RegistrationController` (≈ 2 min)
+Voir 8.5. Dans `src/Controller/RegistrationController.php`, l.58 et l.93, remplacer :
+```php
+return $this->redirectToRoute('app_default');
+```
+par :
+```php
+return $this->redirectToRoute('admin');
+```
+(ou `app_home`).
+
+### 10.8 Dépréciation `User::eraseCredentials()` (≈ 2 min)
+Avertissement Symfony 7.3 affiché par `DatabaseAdminLoginTest`. Dans `src/Entity/User.php` (l.99), la méthode est vide : ajouter l'attribut :
+```php
+#[\Deprecated]
+public function eraseCredentials(): void
+{
+}
+```
+Relancer `php bin/phpunit` : l'avertissement `eraseCredentials()` doit disparaître. L'autre (`LazyGhostTrait`) vient d'une bibliothèque, il n'y a rien à faire dans le projet.
+
+### 10.9 PDF du calendrier dans le sitemap — ✅ fait
+> Paramètre `app.calendar_year` (`config/services.yaml`, actuellement 2027), exposé à Twig (`calendar_year`) et injecté dans `SitemapSubscriber`. Le lien de l'agenda, la carte du calendrier de l'accueil et le sitemap utilisent la même année. Test : `SeoMetadataTest::testTheCalendarLinkedInTheAgendaIsInTheSitemap`. **Chaque saison : déposer le nouveau PDF dans `public/` et changer `app.calendar_year`.**
+
+Voir 9.5. Seulement si on veut que Google indexe le PDF. Dans `SitemapSubscriber::populate()`, ajouter l'URL absolue de `calendrier-gc-bernissart_2027.pdf` dans la section `default` (`new UrlConcrete($router->generate('app_home', [], UrlGeneratorInterface::ABSOLUTE_URL).'calendrier-gc-bernissart_2027.pdf')`). Penser à changer l'année chaque saison, ou à la lire depuis un paramètre.
+
+### 10.10 Vérifications rapides en production (≈ 10 min au total)
+- [ ] `data/standings_2025.php` présent sur le serveur (7.3).
+- [ ] `UX_MAP_DSN` défini (9.4).
+- [ ] `public/sitemap.xml` supprimé, `/sitemap.xml` et `/robots.txt` accessibles (9.2).
+- [ ] `canonical` en `https://` (9.2).
+- [ ] Connexion avec le compte admin (8.4).
+- [ ] **Changer le mot de passe de la copie de production** utilisée pour les tests, s'il est identique à celui de la production (7.5).
+
+### Non retenu ici (demande plus de travail)
+- Schéma Doctrine pas synchronisé avec la base (7.2) : nécessite une migration réfléchie.
+- Emojis Facebook chargés depuis `static.xx.fbcdn.net` (7.4) : nécessite de retraiter le contenu des événements.
+- Passage de `@dataProvider` aux attributs PHPUnit : seulement lors d'une montée en PHPUnit 10+.

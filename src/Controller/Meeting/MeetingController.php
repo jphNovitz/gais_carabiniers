@@ -35,7 +35,7 @@ final class MeetingController extends AbstractController
         return $this->redirectToRoute('app_meeting_show_category', [
             'slug' => $meeting->getSlug(),
             'category' => 'standard',
-        ]);
+        ], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     #[Route(
@@ -71,7 +71,7 @@ final class MeetingController extends AbstractController
     {
         return $this->redirectToRoute('meeting_standing_category', [
             'category' => 'standard',
-        ]);
+        ], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     #[Route('/classement/{category}', name: 'meeting_standing_category', requirements: ['category' => 'standard|appuye|classique'], methods: ['GET'])]

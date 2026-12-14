@@ -79,14 +79,10 @@
         {% else %}
             <div class="bento-card md:col-span-2 bg-gradient-to-br from-neutral via-primary/90 to-primary rounded-2xl p-6 text-primary-content flex flex-col items-center justify-center space-y-8">
                 <h3 class="text-2xl font-bold max-w-sm">
-                    N'hésitez pas à télécharger notre
-                    <a href="{{ asset('calendrier-gc-bernissart_2026.pdf') }}" class="underline mb-4">calendrier
-                        2026</a>
+                    Calendrier {{ calendar_year }}
                 </h3>
-                <a href="{{ asset('calendrier-gc-bernissart_2026.pdf') }}" class="underline">
-                    <img src="{{ asset('images/screenshot_calendrier_2026.png') }}"
-                         alt="Téléchargez le calendrier 2026 | GC Bernissart"
-                         class="w-11/12 md:w-72 h-auto rounded-lg">
+                <a href="{{ asset('calendrier-gc-bernissart_' ~ calendar_year ~ '.pdf') }}" class="underline">
+                    Télécharger le calendrier (PDF)
                 </a>
             </div>
         {% endif %}

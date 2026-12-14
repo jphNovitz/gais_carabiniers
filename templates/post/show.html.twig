@@ -3,6 +3,12 @@
 
 {% set urlCategory = post.category ? (post.category.parentCategory ?? post.category) : null %}
 
+{% block page_seo_title %}{{ post.seoTitle|plain_text ?: post.title|plain_text }}{% endblock %}
+{% block page_seo_description %}
+    {{ post.seoSummary|plain_text ?: (post.summary|plain_text ?: post.content|plain_text) }}
+{% endblock %}
+{% block og_type %}article{% endblock %}
+
 {% block page_seo_image %}
     {% if post.image %}{{ absolute_url(asset(post.image)) }}{% endif %}
 {% endblock %}

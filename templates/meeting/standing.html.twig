@@ -19,6 +19,7 @@
 {% endblock %}
 
 {% block page_title %}{{ standingTitle }}{% endblock %}
+{% block page_seo_description %}{{ standingTitle }} des tirs aux plaquettes organisés par les Gais Carabiniers de Bernissart. Consultez les résultats par saison.{% endblock %}
 
 {% block page_content %}
     <twig:Meeting:Standing :category="category" class="not-prose" />

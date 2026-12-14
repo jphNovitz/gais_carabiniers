@@ -6,6 +6,7 @@ use App\Repository\CategoryRepository;
 use App\Repository\FacebookEventRepository;
 use App\Repository\MeetingRepository;
 use App\Repository\PostRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Presta\SitemapBundle\Event\SitemapPopulateEvent;
@@ -20,6 +21,8 @@ class SitemapSubscriber implements EventSubscriberInterface
         private readonly CategoryRepository $categoryRepository,
         private readonly MeetingRepository $meetingRepository,
         private readonly FacebookEventRepository $facebookEventRepository,
+        #[Autowire('%app.calendar_year%')]
+        private readonly int $calendarYear,
     ) {}
 
     /**
@@ -42,6 +45,12 @@ class SitemapSubscriber implements EventSubscriberInterface
         $this->registerMeetingsUrls($event->getUrlContainer(), $event->getUrlGenerator());
         $this->registerStandingUrls($event->getUrlContainer(), $event->getUrlGenerator());
         $this->registerFacebookEventsUrls($event->getUrlContainer(), $event->getUrlGenerator());
+
+        $homeUrl = $event->getUrlGenerator()->generate('app_home', [], UrlGeneratorInterface::ABSOLUTE_URL);
+        $event->getUrlContainer()->addUrl(
+            new UrlConcrete(rtrim($homeUrl, '/').'/calendrier-gc-bernissart_'.$this->calendarYear.'.pdf'),
+            'default'
+        );
     }
 
     /**

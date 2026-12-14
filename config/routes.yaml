@@ -33,6 +33,9 @@ legacy_criterium_weekend_1:
         path: /competitions-tir-sportif/agenda/32e-criterium-daniel-manfroid-week-end-1
         permanent: true
 
+sitemap:
+    resource: '@PrestaSitemapBundle/config/routing.php'
+
 controllers:
     resource:
         path: ../src/Controller/

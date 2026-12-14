@@ -13,8 +13,17 @@ class TypoExtension extends AbstractExtension
         return [
             new TwigFilter('typo', [$this, 'typo']),
             new TwigFilter('typo_html', [$this, 'typoHtml'], ['is_safe' => ['html']]),
+            new TwigFilter('plain_text', [$this, 'plainText']),
             new TwigFilter('tel_href', static fn (?string $number): string => preg_replace('/[^0-9+]/', '', $number ?? '')),
         ];
+    }
+
+    public function plainText(?string $html): string
+    {
+        $withSpaces = preg_replace('~<br\b[^>]*>|</(?:p|div|li|h[1-6]|tr|td|th)\s*>~i', ' ', $html ?? '');
+        $text = html_entity_decode(strip_tags($withSpaces), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/[\s\p{Z}]+/u', ' ', $text));
     }
 
     public function typo(?string $text): string

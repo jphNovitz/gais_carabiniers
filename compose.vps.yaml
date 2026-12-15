@@ -1,0 +1,77 @@
+# Production sur le VPS-2 OVH, derrière le Caddy partagé (/srv/proxy).
+# - pas de ports publiés : le Caddy du proxy termine TLS et relaie vers gc-bernissart-php:80
+# - pas de MariaDB locale : la base est sur Web Cloud Databases (OVH)
+#
+# Utilisation (depuis /srv/sites/gc-bernissart) :
+#   export COMPOSE_FILE=compose.vps.yaml
+#   docker compose --env-file .env.docker.local build --pull php
+#   docker compose --env-file .env.docker.local up -d --wait
+
+name: gc-bernissart
+
+x-symfony-env: &symfony-env
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  UX_MAP_DSN: leaflet://default
+  APP_SECRET: ${APP_SECRET:?Set APP_SECRET}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+  ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH}
+  MAILER_DSN: ${MAILER_DSN:?Set MAILER_DSN}
+  DEFAULT_URI: https://gc-bernissart.be
+  # Le Caddy du proxy arrive depuis le réseau Docker (plage privée).
+  TRUSTED_PROXIES: PRIVATE_SUBNETS
+
+services:
+  php:
+    build:
+      context: .
+      target: frankenphp_prod
+    image: gc-bernissart-php
+    container_name: gc-bernissart-php
+    restart: unless-stopped
+    environment:
+      <<: *symfony-env
+      # HTTP simple : le HTTPS est géré par le Caddy du proxy.
+      SERVER_NAME: ":80"
+      CADDY_SERVER_EXTRA_DIRECTIVES: |
+        header Strict-Transport-Security "max-age=31536000"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - images:/app/public/images
+      - uploads:/app/public/uploads
+      - sessions:/app/var/sessions
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(false === @file_get_contents('http://localhost:2019/metrics') ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+    networks:
+      - default
+      - proxy
+
+  messenger:
+    image: gc-bernissart-php
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      php:
+        condition: service_healthy
+    environment: *symfony-env
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    # Ce processus CLI ne sert pas l'endpoint de métriques de l'image.
+    healthcheck:
+      disable: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  images:
+  uploads:
+  sessions:
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}

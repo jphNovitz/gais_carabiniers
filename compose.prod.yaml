@@ -1,0 +1,52 @@
+name: gc-bernissart-prod
+
+x-symfony-env: &symfony-env
+  DATABASE_URL: "mysql://app:${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}@database:3306/app?serverVersion=10.11.20-MariaDB&charset=utf8mb4"
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  UX_MAP_DSN: leaflet://default
+  APP_SECRET: ${APP_SECRET:?Set APP_SECRET}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+  ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH}
+  MAILER_DSN: ${MAILER_DSN:?Set MAILER_DSN}
+  DEFAULT_URI: https://gc-bernissart.be
+
+services:
+  php:
+    image: ${COMPOSE_PROJECT_NAME}-php
+    pull_policy: never
+    build:
+      target: frankenphp_prod
+    restart: unless-stopped
+    environment:
+      <<: *symfony-env
+      SERVER_NAME: gc-bernissart.be
+      # HSTS only in production, so browsers never pin HTTPS on localhost.
+      CADDY_SERVER_EXTRA_DIRECTIVES: |
+        header Strict-Transport-Security "max-age=31536000"
+      CADDY_EXTRA_CONFIG: |
+        http://gc-bernissart.be, http://www.gc-bernissart.be, http://gcbernissart.be, http://www.gcbernissart.be,
+        www.gc-bernissart.be, gcbernissart.be, www.gcbernissart.be {
+          redir https://gc-bernissart.be{uri} permanent
+        }
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+
+  messenger:
+    # This CLI process does not serve the HTTP metrics endpoint of the base image.
+    healthcheck:
+      disable: true
+    image: ${COMPOSE_PROJECT_NAME}-php
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      php:
+        condition: service_healthy
+    environment: *symfony-env
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+
+  database:
+    restart: unless-stopped
+    environment:
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}

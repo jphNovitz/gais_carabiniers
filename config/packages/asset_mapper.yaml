@@ -9,3 +9,5 @@ framework:
             - '*/skills-lock.json'
             - '*/fonts/Barlow/*.ttf'
             - '*:Zone.Identifier'
+            - '*/ckeditor-bundle/*'
+

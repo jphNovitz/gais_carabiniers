@@ -38,3 +38,5 @@ yarn-error.log
 
 # Generated Symfony configuration reference
 /config/reference.php
+
+*:Zone.Identifier

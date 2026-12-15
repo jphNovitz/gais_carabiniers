@@ -1,19 +1,47 @@
-version: '3'
-
 services:
-###> doctrine/doctrine-bundle ###
-  database:
+  php:
+    build:
+      target: frankenphp_dev
+    environment:
+      DATABASE_URL: "mysql://app:${MARIADB_PASSWORD:-app}@database:3306/app?serverVersion=10.11.20-MariaDB&charset=utf8mb4"
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      UX_MAP_DSN: leaflet://default
+      APP_SECRET: local-dev-only
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.test}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      MAILER_DSN: smtp://mailer:1025
+      DEFAULT_URI: https://localhost${HTTPS_PORT:+:${HTTPS_PORT}}
+      CADDY_EXTRA_CONFIG: |
+        http://localhost {
+          redir https://localhost${HTTPS_PORT:+:${HTTPS_PORT}}{uri} permanent
+        }
     ports:
-      - "5432"
-###< doctrine/doctrine-bundle ###
+      - "127.0.0.1:${HTTP_PORT:-80}:80"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
+      - ./config:/app/config:ro
+      - ./migrations:/app/migrations:ro
+      - ./src:/app/src:ro
+      - ./templates:/app/templates:ro
+      - ./translations:/app/translations:ro
+      - ./tests:/app/tests:ro
+      - ./assets/styles:/app/assets/styles:ro
+      - ./assets/controllers:/app/assets/controllers:ro
+      - ./assets/controllers.json:/app/assets/controllers.json:ro
+      - ./assets/app.js:/app/assets/app.js:ro
+      - ./assets/admin.js:/app/assets/admin.js:ro
+      - ./assets/bootstrap.js:/app/assets/bootstrap.js:ro
+      - ./assets/icons:/app/assets/icons:ro
+      - ./assets/fonts:/app/assets/fonts:ro
+    tty: true
 
-###> symfony/mailer ###
+  database:
+    environment:
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-app}
+
   mailer:
     image: axllent/mailpit
     ports:
-      - "1025"
-      - "8025"
-    environment:
-      MP_SMTP_AUTH_ACCEPT_ANY: 1
-      MP_SMTP_AUTH_ALLOW_INSECURE: 1
-###< symfony/mailer ###
+      - "127.0.0.1:${MAILPIT_PORT:-8026}:8025"

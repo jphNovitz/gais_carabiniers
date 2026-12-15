@@ -17,7 +17,7 @@ when@prod:
     framework:
         http_cache: true
         # Derrière un reverse proxy (Caddy) : HTTPS et IP client réels.
-        trusted_proxies: '%env(TRUSTED_PROXIES)%'
+        trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
         trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port']
 
 when@test:
